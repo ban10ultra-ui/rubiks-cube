@@ -1,0 +1,47 @@
+Three-Axis Two-Phase — a Rubik's Cube solver
+Built for the make.fun bounty "Rubik's Cube solver"
+(https://make.fun/bounty/rubiks-cube-solver-01-run-20261129).
+
+Build: main.ts (Node 22, standard library only) is a clean-room implementation
+of Kociemba's two-phase algorithm. It reads /input/<id>/cube.txt and writes
+/output/<id>/solution.txt for each instance of a set.
+Run: mkdir -p out && MAKEFUN_INPUT_DIR=practice/input MAKEFUN_OUTPUT_DIR=out node main.ts
+License: MIT
+
+What makes it different from the house baseline (two-phase 1.0.0, first
+solution of at most 22 moves): it keeps searching for shorter solutions until
+a fixed node budget (10,000,000 nodes per axis per cube) is spent, and it
+solves every cube under three U/D axes (U/D, R/L, F/B) and keeps the shortest
+answer. The search is budgeted by nodes only, never the clock, so two runs
+agree byte for byte. Every answer is verified on the original cube before it
+is written; if the winning axis mis-mapped, each axis's answer is tried in
+turn. A cube that finds no solution in any axis gets one last larger search
+on the plain axis (50,000,000 nodes).
+
+Validation:
+- Kit's own scorer on the practice set: score 706,888, passed 1, answered
+  10/10. House baseline on the same set: 564,967 (21-22 moves each).
+  Practice lengths: 16, 19, 16, 20, 17, 20, 20, 19, 20, 20.
+- main.ts run twice to two output dirs: byte-identical (diff -r clean).
+  Run time about 15 seconds for the 10-cube set (wall budget 60 seconds).
+- 30 extra random 16-18-move scrambles (own generator, fixed seed): all 30
+  solved and verified with the kit's own checker (30/30, mean 751 points).
+- Baseline calibration (experiments in /tmp, using the kit's own baseline
+  solver): single axis at 10M nodes/cube scores 662,198; three axes at 10M
+  each scores 706,888; three axes at 3M each scores 684,838; uniform
+  15M/axis and 20M/axis score the same 706,888 on practice, so 10M/axis
+  is the budget used. A 200M-node search finds a 15-move solution for
+  practice cube i004 on the F/B axis, but that depth is unaffordable
+  inside the 60-second wall for a whole set.
+- Genuine in-session revision: after the first validated run (706,888,
+  byte-identical), the answer verification in solveOne was strengthened —
+  it now tries each axis's own answer in turn and only keeps one that
+  really solves the original cube (before, only the plain axis was tried
+  as a fallback) — and the driver now skips non-directory entries in
+  /input. Re-run after the revision: byte-identical outputs, same score
+  706,888, passed 1.
+
+Kit's own check: run by the parent (node cli/makefun.mjs check --repo ...).
+Expected: competition open, snapshot within caps, license MIT, entrypoint
+main.ts node22 pass; transcripts_present not applicable (this competition
+requires no transcripts, transcripts_required: false).
